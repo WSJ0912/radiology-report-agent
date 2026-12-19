@@ -23,3 +23,6 @@ Thumbs.db
 _read_docx.py
 _requirements.txt
 __pycache__/
+
+# 交付压缩包（本地生成，不纳入源码仓库）
+*.zip
