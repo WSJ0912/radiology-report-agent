@@ -14,6 +14,7 @@ Thumbs.db
 
 # 本地临时文件与敏感配置
 .local/
+.chrome-smoke/
 .env
 .env.*
 !.env.example
