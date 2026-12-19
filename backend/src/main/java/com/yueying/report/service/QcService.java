@@ -155,7 +155,7 @@ public class QcService {
     private String buildSummary(int score, String level, List<QcIssue> issues) {
         String s;
         if ("PASS".equals(level)) {
-            s = "质控通过（" + score + " 分）：共检查 8 项规则，未发现明显问题。";
+            s = "质控通过（" + score + " 分）：共检查 9 项规则，未发现明显问题。";
         } else if ("WARN".equals(level)) {
             String top = issues.isEmpty() ? "请核对报告内容" : issues.get(0).message();
             s = "质控提示（" + score + " 分）：存在 " + issues.size() + " 项需关注问题。首要问题：" + top;
