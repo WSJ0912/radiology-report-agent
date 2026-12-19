@@ -452,6 +452,8 @@ public class AiService {
         m.put("model", aiClient.model());
         m.put("baseUrl", aiClient.baseUrl());
         m.put("engine", configured ? "MODEL" : "DEMO");
+        m.put("reasoningEffort", aiClient.reasoningEffort());
+        m.put("thinkingEnabled", !"off".equals(aiClient.reasoningEffort()));
         m.put("note", note);
         return m;
     }

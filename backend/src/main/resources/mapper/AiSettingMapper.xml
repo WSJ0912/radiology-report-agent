@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.yueying.report.mapper.AiSettingMapper">
+    <select id="find" resultType="com.yueying.report.entity.AiSetting">
+        SELECT s.id, s.base_url, s.model, s.reasoning_effort, s.api_key, s.updated_by,
+               u.real_name AS updated_by_name, s.updated_at
+        FROM ai_setting s
+        LEFT JOIN sys_user u ON u.id = s.updated_by
+        WHERE s.id = 1
+    </select>
+
+    <insert id="upsert" parameterType="com.yueying.report.entity.AiSetting">
+        INSERT INTO ai_setting (id, base_url, model, reasoning_effort, api_key, updated_by, updated_at)
+        VALUES (1, #{baseUrl}, #{model}, #{reasoningEffort}, #{apiKey}, #{updatedBy}, NOW())
+        ON DUPLICATE KEY UPDATE
+            base_url = VALUES(base_url),
+            model = VALUES(model),
+            reasoning_effort = VALUES(reasoning_effort),
+            api_key = VALUES(api_key),
+            updated_by = VALUES(updated_by),
+            updated_at = NOW()
+    </insert>
+</mapper>

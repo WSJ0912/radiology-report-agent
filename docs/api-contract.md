@@ -82,7 +82,10 @@ AiGenerateResult: { findings, impression, recommendation, confidence (0-100 numb
 
 - POST /api/ai/generate  body { studyId, reportId?, templateId? } → AiGenerateResult。
   后端用当前检查的临床资料（患者年龄性别、检查项目、部位、病史、检查所见）调用大模型；未配置 API Key 或调用失败时回退本地演示引擎；失败也记 ai_invocation。返回内容不自动入库，前端确认后通过 POST/PUT /api/reports 保存。
-- GET /api/system/ai-status → { configured: boolean, provider: string, model: string, baseUrl: string, engine: 'MODEL'|'DEMO', note: string }
+- GET /api/system/ai-status → { configured: boolean, provider: string, model: string, baseUrl: string, engine: 'MODEL'|'DEMO', note: string, reasoningEffort: 'off'|'low'|'high'|'max', thinkingEnabled: boolean }
+- GET /api/system/ai-config → data { configured, provider, baseUrl, model, reasoningEffort, thinkingEnabled, apiKeyMasked: string|null, keySource: 'DB'|'ENV'|'NONE', keyPresent: boolean, savedKey: boolean, availableModels: [{value,label,hint}], effortOptions: [{value,label,hint}], updatedAt, updatedByName }。任何登录用户可读（全局共享设置）。
+- PUT /api/system/ai-config → body { model?, reasoningEffort?: 'off'|'low'|'high'|'max', apiKey?, baseUrl?, clearApiKey?: boolean }。字段留空=不修改；apiKey 非空则写入 ai_setting（只回显 apiKeyMasked）；clearApiKey=true 清除数据库 Key（若环境变量 AI_API_KEY 存在则回退使用环境变量，keySource=ENV）。校验：模型名 1–80 字符且仅字母数字及 . _ : / -；baseUrl 必须 http(s) 且 host 非空（自动去尾斜杠及 /chat/completions）；API Key 8–255 字符无空白。保存成功返回与 GET 相同的 data，并写审计 AI_CONFIG_UPDATE。
+- POST /api/system/ai-config/test → body 同上，可传未保存的草稿值（省略字段用当前已保存配置；apiKey 空=沿用当前，clearApiKey=true 则测试无 Key 状态）；不落库、不写 ai_invocation。data { success: boolean, message: string, model, reasoningEffort, latencyMs: number, reply?: string }。成功/失败均 HTTP 200，success 字段区分；参数不合法返回 400。
 - POST /api/comparisons  body { studyId, priorStudyId } → ComparisonView（对当前报告/检查与既往检查的 findings、impression 做结构化对比；结果入库 comparison_record，并记 ai_invocation）。
 - GET /api/comparisons?studyId={studyId} → ComparisonView[]（新→旧）
 
@@ -122,7 +125,7 @@ GET /api/dashboard/analytics?days=14 → data {
 
 GET /api/audit-logs?keyword=&action=&page=1&size=20 → PageResult<AuditLog>。
 keyword 匹配 username/realName/detail/targetType；action 精确匹配；按 createdAt 倒序。
-常用 action 枚举：LOGIN、STUDY_CREATE、STUDY_ASSIGN、REPORT_SAVE、REPORT_SUBMIT、REPORT_APPROVE、REPORT_REJECT、QC_RUN、AI_GENERATE、COMPARISON_RUN、TEMPLATE_CREATE、TEMPLATE_UPDATE、TEMPLATE_DELETE、USER_CREATE、USER_UPDATE、PASSWORD_CHANGE。
+常用 action 枚举：LOGIN、STUDY_CREATE、STUDY_ASSIGN、REPORT_SAVE、REPORT_SUBMIT、REPORT_APPROVE、REPORT_REJECT、QC_RUN、AI_GENERATE、COMPARISON_RUN、AI_CONFIG_UPDATE、TEMPLATE_CREATE、TEMPLATE_UPDATE、TEMPLATE_DELETE、USER_CREATE、USER_UPDATE、PASSWORD_CHANGE。
 
 ## 演示账号（登录页可点击填入）
 

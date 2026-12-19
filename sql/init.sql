@@ -1,13 +1,5 @@
 -- ============================================================
 -- 阅影 · 医学影像报告智能生成系统
--- init.sql — 一键初始化脚本（MySQL 8.0+）
--- 用法：mysql -u root -p --default-character-set=utf8mb4 < sql/init.sql
--- 内容：00_database.sql + 01_schema.sql + 02_seed.sql 顺序拼接。
--- 注意：需要 root 或具备 CREATE USER 权限的账号；会重建全部业务表并写入演示数据。
--- ============================================================
-
--- ============================================================
--- 阅影 · 医学影像报告智能生成系统
 -- 00_database.sql — 创建数据库与应用账号（MySQL 8.0+，需 root 执行）
 -- 用法：mysql -u root -p < sql/00_database.sql
 -- ============================================================
@@ -19,7 +11,6 @@ CREATE DATABASE IF NOT EXISTS med_report
 CREATE USER IF NOT EXISTS 'medreport_app'@'%' IDENTIFIED BY 'MedReport@2026';
 GRANT ALL PRIVILEGES ON med_report.* TO 'medreport_app'@'%';
 FLUSH PRIVILEGES;
-
 
 -- ============================================================
 -- 阅影 · 医学影像报告智能生成系统
@@ -34,6 +25,7 @@ USE med_report;
 SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS = 0;
 
+DROP TABLE IF EXISTS ai_setting;
 DROP TABLE IF EXISTS audit_log;
 DROP TABLE IF EXISTS ai_invocation;
 DROP TABLE IF EXISTS comparison_record;
@@ -268,6 +260,19 @@ CREATE TABLE audit_log (
   KEY idx_audit_user (user_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='关键操作审计日志';
 
+-- 11. AI 运行时设置（单例配置；API Key 只保存在本地数据库，不对外回显）
+CREATE TABLE ai_setting (
+  id               TINYINT      NOT NULL COMMENT '固定为 1（单例配置）',
+  base_url         VARCHAR(255) NOT NULL DEFAULT 'https://api.deepseek.com' COMMENT 'OpenAI 兼容接口根地址',
+  model            VARCHAR(80)  NOT NULL DEFAULT 'deepseek-flash' COMMENT '模型名称',
+  reasoning_effort VARCHAR(10)  NOT NULL DEFAULT 'high' COMMENT 'off/low/high/max',
+  api_key          VARCHAR(255) DEFAULT NULL COMMENT '模型 API Key（仅本地数据库保存，不对外返回）',
+  updated_by       BIGINT       DEFAULT NULL COMMENT '最近修改人',
+  updated_at       DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  CONSTRAINT chk_ai_effort CHECK (reasoning_effort IN ('off','low','high','max')),
+  CONSTRAINT fk_ai_setting_updater FOREIGN KEY (updated_by) REFERENCES sys_user (id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='AI 模型运行时设置（单例）';
 
 -- ============================================================
 -- 阅影 · 医学影像报告智能生成系统
@@ -282,6 +287,7 @@ SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS = 0;
 
 -- 清空全部业务表，保证脚本可重复执行（按外键安全顺序）
+TRUNCATE TABLE ai_setting;
 TRUNCATE TABLE audit_log;
 TRUNCATE TABLE ai_invocation;
 TRUNCATE TABLE comparison_record;
@@ -315,6 +321,10 @@ INSERT INTO sys_user (id, username, password_hash, real_name, role, title, depar
   (2, 'shenml', '$2b$12$zbi8rbwdvK60JeaDHtidJu0POuRVp6ucaflhMiXqJrnK4i5U0wt.G', '沈明澜', 'REVIEWER', '主任医师', '放射科', '13800010002', 1, DATE_SUB(NOW(), INTERVAL 2 HOUR), DATE_SUB(NOW(), INTERVAL 13 DAY), DATE_SUB(NOW(), INTERVAL 13 DAY)),
   (3, 'linzy', '$2b$12$9jBDLJ.RIA57RwTymT2DveMmcTgr2RqzgGsx/aogqZ43sqKRuXSWW', '林知远', 'DOCTOR', '主治医师', '放射科', '13800010003', 1, DATE_SUB(NOW(), INTERVAL 3 HOUR), DATE_SUB(NOW(), INTERVAL 12 DAY), DATE_SUB(NOW(), INTERVAL 12 DAY)),
   (4, 'zhouya', '$2b$12$9jBDLJ.RIA57RwTymT2DveMmcTgr2RqzgGsx/aogqZ43sqKRuXSWW', '周予安', 'DOCTOR', '住院医师', '放射科', '13800010004', 1, DATE_SUB(NOW(), INTERVAL 4 HOUR), DATE_SUB(NOW(), INTERVAL 11 DAY), DATE_SUB(NOW(), INTERVAL 11 DAY));
+
+-- AI 运行时默认设置：不写入任何真实 API Key；Key 可通过页面「模型与推理设置」导入，或由环境变量 AI_API_KEY 注入。
+INSERT INTO ai_setting (id, base_url, model, reasoning_effort, api_key, updated_by, updated_at) VALUES
+  (1, 'https://api.deepseek.com', 'deepseek-flash', 'high', NULL, 1, DATE_SUB(NOW(), INTERVAL 14 DAY));
 
 -- ------------------------------------------------------------
 -- 2. 患者（29 人，患者编号 P20260001–P20260029；出生日期为固定历史日期）
@@ -761,5 +771,3 @@ UPDATE study s JOIN report r ON r.study_id = s.id SET s.updated_at = r.updated_a
 
 -- 全部种子数据写入完成。可重复执行本脚本恢复初始演示数据。
 SET FOREIGN_KEY_CHECKS = 1;
-
-

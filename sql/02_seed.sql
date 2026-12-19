@@ -11,6 +11,7 @@ SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS = 0;
 
 -- 清空全部业务表，保证脚本可重复执行（按外键安全顺序）
+TRUNCATE TABLE ai_setting;
 TRUNCATE TABLE audit_log;
 TRUNCATE TABLE ai_invocation;
 TRUNCATE TABLE comparison_record;
@@ -44,6 +45,10 @@ INSERT INTO sys_user (id, username, password_hash, real_name, role, title, depar
   (2, 'shenml', '$2b$12$zbi8rbwdvK60JeaDHtidJu0POuRVp6ucaflhMiXqJrnK4i5U0wt.G', '沈明澜', 'REVIEWER', '主任医师', '放射科', '13800010002', 1, DATE_SUB(NOW(), INTERVAL 2 HOUR), DATE_SUB(NOW(), INTERVAL 13 DAY), DATE_SUB(NOW(), INTERVAL 13 DAY)),
   (3, 'linzy', '$2b$12$9jBDLJ.RIA57RwTymT2DveMmcTgr2RqzgGsx/aogqZ43sqKRuXSWW', '林知远', 'DOCTOR', '主治医师', '放射科', '13800010003', 1, DATE_SUB(NOW(), INTERVAL 3 HOUR), DATE_SUB(NOW(), INTERVAL 12 DAY), DATE_SUB(NOW(), INTERVAL 12 DAY)),
   (4, 'zhouya', '$2b$12$9jBDLJ.RIA57RwTymT2DveMmcTgr2RqzgGsx/aogqZ43sqKRuXSWW', '周予安', 'DOCTOR', '住院医师', '放射科', '13800010004', 1, DATE_SUB(NOW(), INTERVAL 4 HOUR), DATE_SUB(NOW(), INTERVAL 11 DAY), DATE_SUB(NOW(), INTERVAL 11 DAY));
+
+-- AI 运行时默认设置：不写入任何真实 API Key；Key 可通过页面「模型与推理设置」导入，或由环境变量 AI_API_KEY 注入。
+INSERT INTO ai_setting (id, base_url, model, reasoning_effort, api_key, updated_by, updated_at) VALUES
+  (1, 'https://api.deepseek.com', 'deepseek-flash', 'high', NULL, 1, DATE_SUB(NOW(), INTERVAL 14 DAY));
 
 -- ------------------------------------------------------------
 -- 2. 患者（29 人，患者编号 P20260001–P20260029；出生日期为固定历史日期）
@@ -490,4 +495,3 @@ UPDATE study s JOIN report r ON r.study_id = s.id SET s.updated_at = r.updated_a
 
 -- 全部种子数据写入完成。可重复执行本脚本恢复初始演示数据。
 SET FOREIGN_KEY_CHECKS = 1;
-

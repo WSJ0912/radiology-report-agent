@@ -112,4 +112,14 @@ public final class Requests {
         private String recommendationTemplate;
         private Boolean isActive;
     }
+
+    /** AI 运行时设置：字段留空表示不修改；clearApiKey=true 时清除数据库中保存的 Key。 */
+    @Data
+    public static class AiConfigRequest {
+        private String model;
+        private String reasoningEffort;
+        private String apiKey;
+        private String baseUrl;
+        private Boolean clearApiKey;
+    }
 }

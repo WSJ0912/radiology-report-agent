@@ -11,6 +11,7 @@ USE med_report;
 SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS = 0;
 
+DROP TABLE IF EXISTS ai_setting;
 DROP TABLE IF EXISTS audit_log;
 DROP TABLE IF EXISTS ai_invocation;
 DROP TABLE IF EXISTS comparison_record;
@@ -244,3 +245,17 @@ CREATE TABLE audit_log (
   KEY idx_audit_action (action),
   KEY idx_audit_user (user_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='关键操作审计日志';
+
+-- 11. AI 运行时设置（单例配置；API Key 只保存在本地数据库，不对外回显）
+CREATE TABLE ai_setting (
+  id               TINYINT      NOT NULL COMMENT '固定为 1（单例配置）',
+  base_url         VARCHAR(255) NOT NULL DEFAULT 'https://api.deepseek.com' COMMENT 'OpenAI 兼容接口根地址',
+  model            VARCHAR(80)  NOT NULL DEFAULT 'deepseek-flash' COMMENT '模型名称',
+  reasoning_effort VARCHAR(10)  NOT NULL DEFAULT 'high' COMMENT 'off/low/high/max',
+  api_key          VARCHAR(255) DEFAULT NULL COMMENT '模型 API Key（仅本地数据库保存，不对外返回）',
+  updated_by       BIGINT       DEFAULT NULL COMMENT '最近修改人',
+  updated_at       DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  CONSTRAINT chk_ai_effort CHECK (reasoning_effort IN ('off','low','high','max')),
+  CONSTRAINT fk_ai_setting_updater FOREIGN KEY (updated_by) REFERENCES sys_user (id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='AI 模型运行时设置（单例）';
