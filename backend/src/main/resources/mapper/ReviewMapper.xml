@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.yueying.report.mapper.ReviewMapper">
+    <sql id="fromJoin">
+        FROM report r
+        JOIN study s ON s.id = r.study_id
+        JOIN patient p ON p.id = s.patient_id
+        LEFT JOIN sys_user d ON d.id = r.doctor_id
+        LEFT JOIN sys_user rv ON rv.id = r.reviewer_id
+    </sql>
+
+    <sql id="filters">
+        <if test="scope == 'pending'">AND r.status = 'SUBMITTED'</if>
+        <if test="scope == 'reviewed'">AND r.status IN ('APPROVED', 'REJECTED')</if>
+        <if test="reviewerId != null">AND r.reviewer_id = #{reviewerId}</if>
+        <if test="doctorId != null">AND r.doctor_id = #{doctorId}</if>
+        <if test="keyword != null and keyword != ''">
+            AND (p.name LIKE CONCAT('%', #{keyword}, '%') OR p.patient_no LIKE CONCAT('%', #{keyword}, '%')
+                 OR s.accession_no LIKE CONCAT('%', #{keyword}, '%') OR s.exam_item LIKE CONCAT('%', #{keyword}, '%'))
+        </if>
+    </sql>
+
+    <select id="search" resultType="com.yueying.report.dto.ReviewItem">
+        SELECT r.id AS report_id, s.id AS study_id, s.accession_no, p.name AS patient_name, p.patient_no,
+               p.gender, TIMESTAMPDIFF(YEAR, p.birth_date, CURDATE()) AS age,
+               s.modality, s.body_part, s.exam_item, s.exam_date, s.urgent,
+               r.status AS report_status, d.real_name AS doctor_name, rv.real_name AS reviewer_name,
+               r.submitted_at, r.reviewed_at, r.qc_score, r.qc_level, r.ai_generated,
+               LEFT(r.impression, 80) AS impression_preview
+        <include refid="fromJoin"/>
+        <where><include refid="filters"/></where>
+        <choose>
+            <when test="scope == 'pending'">ORDER BY r.submitted_at ASC, r.id ASC</when>
+            <otherwise>ORDER BY r.reviewed_at DESC, r.id DESC</otherwise>
+        </choose>
+        LIMIT #{offset}, #{size}
+    </select>
+
+    <select id="countSearch" resultType="long">
+        SELECT COUNT(*)
+        <include refid="fromJoin"/>
+        <where><include refid="filters"/></where>
+    </select>
+</mapper>

@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.yueying.report.mapper.DashboardMapper">
+    <select id="overviewCards" resultType="map">
+        SELECT
+            (SELECT COUNT(*) FROM study) AS totalStudies,
+            (SELECT COUNT(*) FROM study WHERE status = 'WAITING') AS waiting,
+            (SELECT COUNT(*) FROM study WHERE status = 'DRAFT') AS draft,
+            (SELECT COUNT(*) FROM study WHERE status = 'SUBMITTED') AS submitted,
+            (SELECT COUNT(*) FROM study WHERE status = 'APPROVED') AS approved,
+            (SELECT COUNT(*) FROM study WHERE status = 'REJECTED') AS rejected,
+            (SELECT COUNT(*) FROM report WHERE status = 'SUBMITTED') AS pendingReview,
+            (SELECT COUNT(*) FROM study WHERE DATE(exam_date) = #{today}) AS todayStudies,
+            (SELECT COUNT(*) FROM report WHERE status = 'APPROVED' AND DATE(reviewed_at) = #{today}) AS approvedToday
+    </select>
+
+    <select id="countMyAssigned" resultType="long">
+        SELECT COUNT(*) FROM study
+        WHERE assigned_doctor_id = #{userId} AND status IN ('WAITING', 'DRAFT', 'REJECTED')
+    </select>
+
+    <select id="studyCreatedByDay" resultType="map">
+        SELECT DATE_FORMAT(created_at, '%Y-%m-%d') AS day, COUNT(*) AS cnt
+        FROM study
+        WHERE created_at &gt;= #{from} AND created_at &lt; DATE_ADD(CURDATE(), INTERVAL 1 DAY)
+        GROUP BY day ORDER BY day
+    </select>
+
+    <select id="approvedByDay" resultType="map">
+        SELECT DATE_FORMAT(reviewed_at, '%Y-%m-%d') AS day, COUNT(*) AS cnt
+        FROM report
+        WHERE status = 'APPROVED' AND reviewed_at &gt;= #{from} AND reviewed_at &lt; DATE_ADD(CURDATE(), INTERVAL 1 DAY)
+        GROUP BY day ORDER BY day
+    </select>
+
+    <select id="modalityCounts" resultType="map">
+        SELECT modality, COUNT(*) AS cnt FROM study GROUP BY modality ORDER BY cnt DESC, modality ASC
+    </select>
+
+    <select id="qcOverall" resultType="map">
+        SELECT COALESCE(ROUND(AVG(score), 1), 0) AS avgScore,
+               COALESCE(SUM(CASE WHEN level = 'PASS' THEN 1 ELSE 0 END), 0) AS passCount,
+               COUNT(*) AS totalRecords
+        FROM qc_record
+    </select>
+
+    <select id="aiOverall" resultType="map">
+        SELECT COUNT(*) AS totalInvocations,
+               COALESCE(SUM(CASE WHEN success = 1 THEN 1 ELSE 0 END), 0) AS successCount,
+               COALESCE(ROUND(AVG(latency_ms), 0), 0) AS avgLatencyMs
+        FROM ai_invocation
+    </select>
+
+    <select id="analyticsSummary" resultType="map">
+        SELECT
+            (SELECT COUNT(*) FROM study WHERE created_at &gt;= #{from} AND created_at &lt; #{to}) AS totalStudies,
+            (SELECT COUNT(*) FROM report WHERE created_at &gt;= #{from} AND created_at &lt; #{to}) AS totalReports,
+            (SELECT COUNT(*) FROM report WHERE ai_generated = 1 AND created_at &gt;= #{from} AND created_at &lt; #{to}) AS aiReports,
+            (SELECT COUNT(*) FROM report WHERE status = 'APPROVED' AND reviewed_at &gt;= #{from} AND reviewed_at &lt; #{to}) AS approvedReports,
+            (SELECT COALESCE(ROUND(AVG(q.score), 1), 0) FROM qc_record q JOIN report r ON r.id = q.report_id
+                WHERE r.created_at &gt;= #{from} AND r.created_at &lt; #{to}) AS avgQcScore,
+            (SELECT COALESCE(SUM(CASE WHEN q.level = 'PASS' THEN 1 ELSE 0 END), 0) FROM qc_record q JOIN report r ON r.id = q.report_id
+                WHERE r.created_at &gt;= #{from} AND r.created_at &lt; #{to}) AS passCount,
+            (SELECT COUNT(*) FROM qc_record q JOIN report r ON r.id = q.report_id
+                WHERE r.created_at &gt;= #{from} AND r.created_at &lt; #{to}) AS qcTotal,
+            (SELECT COALESCE(ROUND(AVG(latency_ms), 0), 0) FROM ai_invocation
+                WHERE created_at &gt;= #{from} AND created_at &lt; #{to}) AS avgAiLatencyMs,
+            (SELECT COUNT(*) FROM ai_invocation
+                WHERE created_at &gt;= #{from} AND created_at &lt; #{to}) AS totalInvocations,
+            (SELECT COALESCE(SUM(CASE WHEN success = 1 THEN 1 ELSE 0 END), 0) FROM ai_invocation
+                WHERE created_at &gt;= #{from} AND created_at &lt; #{to}) AS aiSuccessCount
+    </select>
+
+    <select id="periodStudiesByDay" resultType="map">
+        SELECT DATE_FORMAT(created_at, '%Y-%m-%d') AS day, COUNT(*) AS cnt
+        FROM study
+        WHERE created_at &gt;= #{from} AND created_at &lt; #{to}
+        GROUP BY day ORDER BY day
+    </select>
+
+    <select id="periodReportsByDay" resultType="map">
+        SELECT DATE_FORMAT(created_at, '%Y-%m-%d') AS day, COUNT(*) AS cnt
+        FROM report
+        WHERE created_at &gt;= #{from} AND created_at &lt; #{to}
+        GROUP BY day ORDER BY day
+    </select>
+
+    <select id="periodApprovedByDay" resultType="map">
+        SELECT DATE_FORMAT(reviewed_at, '%Y-%m-%d') AS day, COUNT(*) AS cnt
+        FROM report
+        WHERE status = 'APPROVED' AND reviewed_at &gt;= #{from} AND reviewed_at &lt; #{to}
+        GROUP BY day ORDER BY day
+    </select>
+
+    <select id="periodModalityCounts" resultType="map">
+        SELECT modality, COUNT(*) AS cnt
+        FROM study
+        WHERE created_at &gt;= #{from} AND created_at &lt; #{to}
+        GROUP BY modality ORDER BY cnt DESC, modality ASC
+    </select>
+
+    <select id="periodQcDistribution" resultType="map">
+        SELECT q.level AS level, COUNT(*) AS cnt
+        FROM qc_record q JOIN report r ON r.id = q.report_id
+        WHERE r.created_at &gt;= #{from} AND r.created_at &lt; #{to}
+        GROUP BY q.level
+    </select>
+
+    <select id="periodDoctorWorkload" resultType="map">
+        SELECT r.doctor_id AS doctorId, u.real_name AS doctorName,
+               COUNT(*) AS reports,
+               SUM(CASE WHEN r.status = 'APPROVED' THEN 1 ELSE 0 END) AS approved,
+               COALESCE(ROUND(AVG(r.qc_score), 1), 0) AS avgQcScore
+        FROM report r
+        LEFT JOIN sys_user u ON u.id = r.doctor_id
+        WHERE r.created_at &gt;= #{from} AND r.created_at &lt; #{to} AND r.doctor_id IS NOT NULL
+        GROUP BY r.doctor_id, u.real_name
+        ORDER BY reports DESC, r.doctor_id ASC
+    </select>
+
+    <select id="periodAiUsage" resultType="map">
+        SELECT DATE_FORMAT(created_at, '%Y-%m-%d') AS day, COUNT(*) AS invocations,
+               COALESCE(SUM(CASE WHEN success = 1 THEN 1 ELSE 0 END), 0) AS success
+        FROM ai_invocation
+        WHERE created_at &gt;= #{from} AND created_at &lt; #{to}
+        GROUP BY day ORDER BY day
+    </select>
+</mapper>

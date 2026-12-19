@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.yueying.report.mapper.StudyMapper">
+    <sql id="summaryCols">
+        s.id, s.accession_no, s.patient_id, p.patient_no, p.name AS patient_name, p.gender,
+        TIMESTAMPDIFF(YEAR, p.birth_date, CURDATE()) AS age,
+        s.modality, s.body_part, s.exam_item, s.clinical_history, s.indication, s.exam_date,
+        s.room, s.device, s.urgent, s.status, s.assigned_doctor_id, u.real_name AS doctor_name,
+        r.id AS report_id, r.status AS report_status, r.qc_score, r.qc_level, r.ai_generated,
+        r.submitted_at, s.created_at, s.updated_at, s.input_findings
+    </sql>
+
+    <sql id="summaryFrom">
+        FROM study s
+        JOIN patient p ON p.id = s.patient_id
+        LEFT JOIN sys_user u ON u.id = s.assigned_doctor_id
+        LEFT JOIN report r ON r.study_id = s.id
+    </sql>
+
+    <sql id="filters">
+        <if test="keyword != null and keyword != ''">
+            AND (p.name LIKE CONCAT('%', #{keyword}, '%') OR p.patient_no LIKE CONCAT('%', #{keyword}, '%')
+                 OR s.accession_no LIKE CONCAT('%', #{keyword}, '%') OR s.exam_item LIKE CONCAT('%', #{keyword}, '%'))
+        </if>
+        <if test="status != null and status != ''">AND s.status = #{status}</if>
+        <if test="modality != null and modality != ''">AND s.modality = #{modality}</if>
+        <if test="bodyPart != null and bodyPart != ''">AND s.body_part = #{bodyPart}</if>
+        <if test="assignedToMe != null and assignedToMe">AND s.assigned_doctor_id = #{currentUserId}</if>
+        <if test="urgent != null and urgent">AND s.urgent = 1</if>
+    </sql>
+
+    <select id="search" resultType="com.yueying.report.dto.StudySummary">
+        SELECT <include refid="summaryCols"/>
+        <include refid="summaryFrom"/>
+        <where><include refid="filters"/></where>
+        ORDER BY s.exam_date DESC, s.id DESC
+        LIMIT #{offset}, #{size}
+    </select>
+
+    <select id="countSearch" resultType="long">
+        SELECT COUNT(*)
+        FROM study s
+        JOIN patient p ON p.id = s.patient_id
+        <where><include refid="filters"/></where>
+    </select>
+
+    <select id="findSummaryById" resultType="com.yueying.report.dto.StudySummary">
+        SELECT <include refid="summaryCols"/>
+        <include refid="summaryFrom"/>
+        WHERE s.id = #{id}
+    </select>
+
+    <select id="findById" resultType="com.yueying.report.entity.Study">
+        SELECT * FROM study WHERE id = #{id}
+    </select>
+
+    <select id="findByAccessionNo" resultType="com.yueying.report.entity.Study">
+        SELECT * FROM study WHERE accession_no = #{accessionNo}
+    </select>
+
+    <insert id="insert" parameterType="com.yueying.report.entity.Study" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO study (accession_no, patient_id, modality, body_part, exam_item, clinical_history, input_findings,
+                           indication, exam_date, room, device, urgent, status, assigned_doctor_id)
+        VALUES (#{accessionNo}, #{patientId}, #{modality}, #{bodyPart}, #{examItem}, #{clinicalHistory}, #{inputFindings},
+                #{indication}, #{examDate}, #{room}, #{device}, #{urgent}, #{status}, #{assignedDoctorId})
+    </insert>
+
+    <update id="update" parameterType="com.yueying.report.entity.Study">
+        UPDATE study SET
+            modality = #{modality}, body_part = #{bodyPart}, exam_item = #{examItem},
+            clinical_history = #{clinicalHistory}, input_findings = #{inputFindings}, indication = #{indication},
+            exam_date = #{examDate}, room = #{room}, device = #{device}, urgent = #{urgent},
+            status = #{status}, assigned_doctor_id = #{assignedDoctorId}, updated_at = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <update id="updateStatus">
+        UPDATE study SET status = #{status}, updated_at = NOW() WHERE id = #{id}
+    </update>
+
+    <select id="findPriors" resultType="com.yueying.report.dto.PriorStudy">
+        SELECT s.id AS id, s.accession_no AS accessionNo, s.exam_date AS examDate, s.modality AS modality,
+               s.body_part AS bodyPart, s.exam_item AS examItem,
+               r.id AS reportId, COALESCE(r.findings, s.input_findings) AS findings, r.impression AS impression
+        FROM study s
+        LEFT JOIN report r ON r.study_id = s.id
+        WHERE s.patient_id = #{patientId} AND s.body_part = #{bodyPart}
+          AND s.exam_date &lt; #{examDate} AND s.id &lt;&gt; #{studyId}
+        ORDER BY s.exam_date DESC, s.id DESC
+    </select>
+
+    <select id="findMyTasks" resultType="com.yueying.report.dto.StudySummary">
+        SELECT <include refid="summaryCols"/>
+        <include refid="summaryFrom"/>
+        WHERE s.assigned_doctor_id = #{userId} AND s.status IN ('WAITING', 'DRAFT', 'REJECTED')
+        ORDER BY s.exam_date DESC, s.id DESC
+        LIMIT #{limit}
+    </select>
+
+    <select id="findRecent" resultType="com.yueying.report.dto.StudySummary">
+        SELECT <include refid="summaryCols"/>
+        <include refid="summaryFrom"/>
+        ORDER BY s.exam_date DESC, s.id DESC
+        LIMIT #{limit}
+    </select>
+</mapper>

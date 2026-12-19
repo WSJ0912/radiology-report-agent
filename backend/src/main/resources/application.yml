@@ -1,0 +1,51 @@
+server:
+  port: ${SERVER_PORT:8080}
+  servlet:
+    encoding:
+      charset: UTF-8
+      force: true
+
+spring:
+  application:
+    name: yueying-report-agent
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://${DB_HOST:127.0.0.1}:${DB_PORT:3306}/${DB_NAME:med_report}?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+    username: ${DB_USERNAME:medreport_app}
+    password: ${DB_PASSWORD:MedReport@2026}
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 2
+      connection-timeout: 5000
+      pool-name: YueyingHikariPool
+  jackson:
+    time-zone: Asia/Shanghai
+    date-format: yyyy-MM-dd HH:mm:ss
+
+mybatis:
+  mapper-locations: classpath:mapper/*.xml
+  type-aliases-package: com.yueying.report.entity
+  configuration:
+    map-underscore-to-camel-case: true
+    default-fetch-size: 100
+    default-statement-timeout: 30
+
+logging:
+  level:
+    root: INFO
+    com.yueying.report: INFO
+    org.mybatis: WARN
+
+app:
+  name: 阅影
+  subtitle: 医学影像报告智能生成系统
+  version: 1.0.0
+  github-url: https://github.com/WSJ0912/radiology-report-agent
+  jwt:
+    secret: ${JWT_SECRET:yueying-medical-report-agent-jwt-signing-secret-2026-change-me-in-production}
+    expire-hours: 12
+  ai:
+    api-key: ${AI_API_KEY:}
+    base-url: ${AI_BASE_URL:https://api.deepseek.com}
+    model: ${AI_MODEL:deepseek-flash}
+    timeout-seconds: 45

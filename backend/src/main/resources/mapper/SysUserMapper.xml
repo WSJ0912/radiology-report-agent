@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.yueying.report.mapper.SysUserMapper">
+    <sql id="cols">id, username, password_hash, real_name, role, title, department, phone, status, last_login_at, created_at, updated_at</sql>
+
+    <select id="findById" resultType="com.yueying.report.entity.SysUser">
+        SELECT <include refid="cols"/> FROM sys_user WHERE id = #{id}
+    </select>
+
+    <select id="findByUsername" resultType="com.yueying.report.entity.SysUser">
+        SELECT <include refid="cols"/> FROM sys_user WHERE username = #{username}
+    </select>
+
+    <select id="search" resultType="com.yueying.report.entity.SysUser">
+        SELECT <include refid="cols"/> FROM sys_user
+        <where>
+            <if test="keyword != null and keyword != ''">
+                AND (username LIKE CONCAT('%', #{keyword}, '%') OR real_name LIKE CONCAT('%', #{keyword}, '%') OR title LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+            <if test="role != null and role != ''">AND role = #{role}</if>
+            <if test="status != null">AND status = #{status}</if>
+        </where>
+        ORDER BY id ASC
+        LIMIT #{offset}, #{size}
+    </select>
+
+    <select id="countSearch" resultType="long">
+        SELECT COUNT(*) FROM sys_user
+        <where>
+            <if test="keyword != null and keyword != ''">
+                AND (username LIKE CONCAT('%', #{keyword}, '%') OR real_name LIKE CONCAT('%', #{keyword}, '%') OR title LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+            <if test="role != null and role != ''">AND role = #{role}</if>
+            <if test="status != null">AND status = #{status}</if>
+        </where>
+    </select>
+
+    <select id="options" resultType="com.yueying.report.entity.SysUser">
+        SELECT <include refid="cols"/> FROM sys_user WHERE status = 1
+        <if test="role != null and role != ''">AND role = #{role}</if>
+        ORDER BY FIELD(role, 'ADMIN', 'REVIEWER', 'DOCTOR'), real_name, id
+        LIMIT 100
+    </select>
+
+    <insert id="insert" parameterType="com.yueying.report.entity.SysUser" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO sys_user (username, password_hash, real_name, role, title, department, phone, status)
+        VALUES (#{username}, #{passwordHash}, #{realName}, #{role}, #{title}, #{department}, #{phone}, #{status})
+    </insert>
+
+    <update id="update" parameterType="com.yueying.report.entity.SysUser">
+        UPDATE sys_user SET
+            real_name = #{realName}, role = #{role}, title = #{title}, department = #{department},
+            phone = #{phone}, status = #{status}, password_hash = #{passwordHash}, updated_at = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <update id="updateLastLogin">
+        UPDATE sys_user SET last_login_at = #{time} WHERE id = #{id}
+    </update>
+</mapper>

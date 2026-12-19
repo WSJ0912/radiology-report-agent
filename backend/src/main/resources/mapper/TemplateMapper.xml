@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.yueying.report.mapper.TemplateMapper">
+    <sql id="viewCols">
+        t.id, t.name, t.modality, t.body_part, t.exam_item, t.description,
+        t.findings_template, t.impression_template, t.recommendation_template,
+        t.is_active, t.use_count, t.created_by, u.real_name AS creator_name, t.created_at, t.updated_at
+    </sql>
+
+    <select id="list" resultType="com.yueying.report.dto.TemplateView">
+        SELECT <include refid="viewCols"/>
+        FROM report_template t
+        LEFT JOIN sys_user u ON u.id = t.created_by
+        <where>
+            <if test="keyword != null and keyword != ''">
+                AND (t.name LIKE CONCAT('%', #{keyword}, '%') OR t.body_part LIKE CONCAT('%', #{keyword}, '%')
+                     OR t.exam_item LIKE CONCAT('%', #{keyword}, '%') OR t.description LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+            <if test="modality != null and modality != ''">AND t.modality = #{modality}</if>
+        </where>
+        ORDER BY t.use_count DESC, t.id DESC
+    </select>
+
+    <select id="findView" resultType="com.yueying.report.dto.TemplateView">
+        SELECT <include refid="viewCols"/>
+        FROM report_template t
+        LEFT JOIN sys_user u ON u.id = t.created_by
+        WHERE t.id = #{id}
+    </select>
+
+    <select id="findById" resultType="com.yueying.report.entity.ReportTemplate">
+        SELECT * FROM report_template WHERE id = #{id}
+    </select>
+
+    <insert id="insert" parameterType="com.yueying.report.entity.ReportTemplate" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO report_template (name, modality, body_part, exam_item, description, findings_template,
+                                     impression_template, recommendation_template, is_active, use_count, created_by)
+        VALUES (#{name}, #{modality}, #{bodyPart}, #{examItem}, #{description}, #{findingsTemplate},
+                #{impressionTemplate}, #{recommendationTemplate}, #{isActive}, #{useCount}, #{createdBy})
+    </insert>
+
+    <update id="update" parameterType="com.yueying.report.entity.ReportTemplate">
+        UPDATE report_template SET
+            name = #{name}, modality = #{modality}, body_part = #{bodyPart}, exam_item = #{examItem},
+            description = #{description}, findings_template = #{findingsTemplate},
+            impression_template = #{impressionTemplate}, recommendation_template = #{recommendationTemplate},
+            is_active = #{isActive}, updated_at = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <delete id="delete">
+        DELETE FROM report_template WHERE id = #{id}
+    </delete>
+
+    <update id="incrementUse">
+        UPDATE report_template SET use_count = use_count + 1 WHERE id = #{id}
+    </update>
+</mapper>

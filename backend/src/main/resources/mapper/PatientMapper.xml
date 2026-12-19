@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.yueying.report.mapper.PatientMapper">
+    <sql id="cols">id, patient_no, name, gender, birth_date, phone, allergy_history, created_at, updated_at</sql>
+
+    <select id="findById" resultType="com.yueying.report.entity.Patient">
+        SELECT <include refid="cols"/> FROM patient WHERE id = #{id}
+    </select>
+
+    <select id="findByPatientNo" resultType="com.yueying.report.entity.Patient">
+        SELECT <include refid="cols"/> FROM patient WHERE patient_no = #{patientNo}
+    </select>
+
+    <insert id="insert" parameterType="com.yueying.report.entity.Patient" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO patient (patient_no, name, gender, birth_date, phone, allergy_history)
+        VALUES (#{patientNo}, #{name}, #{gender}, #{birthDate}, #{phone}, #{allergyHistory})
+    </insert>
+</mapper>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.yueying.report.mapper.AiInvocationMapper">
+    <insert id="insert" parameterType="com.yueying.report.entity.AiInvocation" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO ai_invocation (study_id, report_id, invocation_type, engine, model, success, latency_ms,
+                                   prompt_tokens, completion_tokens, error_message, created_by)
+        VALUES (#{studyId}, #{reportId}, #{invocationType}, #{engine}, #{model}, #{success}, #{latencyMs},
+                #{promptTokens}, #{completionTokens}, #{errorMessage}, #{createdBy})
+    </insert>
+
+    <select id="findById" resultType="com.yueying.report.entity.AiInvocation">
+        SELECT * FROM ai_invocation WHERE id = #{id}
+    </select>
+</mapper>

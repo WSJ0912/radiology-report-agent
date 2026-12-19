@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.yueying.report.mapper.ReportMapper">
+    <sql id="cols">id, study_id, doctor_id, reviewer_id, status, findings, impression, recommendation,
+        ai_generated, ai_confidence, ai_evidence, ai_template_id, qc_score, qc_level, qc_summary,
+        review_comment, submitted_at, reviewed_at, current_version, created_at, updated_at</sql>
+
+    <select id="findById" resultType="com.yueying.report.entity.Report">
+        SELECT <include refid="cols"/> FROM report WHERE id = #{id}
+    </select>
+
+    <select id="findByStudyId" resultType="com.yueying.report.entity.Report">
+        SELECT <include refid="cols"/> FROM report WHERE study_id = #{studyId}
+    </select>
+
+    <insert id="insert" parameterType="com.yueying.report.entity.Report" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO report (study_id, doctor_id, reviewer_id, status, findings, impression, recommendation,
+                            ai_generated, ai_confidence, ai_evidence, ai_template_id, qc_score, qc_level, qc_summary,
+                            review_comment, submitted_at, reviewed_at, current_version)
+        VALUES (#{studyId}, #{doctorId}, #{reviewerId}, #{status}, #{findings}, #{impression}, #{recommendation},
+                #{aiGenerated}, #{aiConfidence}, #{aiEvidence}, #{aiTemplateId}, #{qcScore}, #{qcLevel}, #{qcSummary},
+                #{reviewComment}, #{submittedAt}, #{reviewedAt}, #{currentVersion})
+    </insert>
+
+    <update id="update" parameterType="com.yueying.report.entity.Report">
+        UPDATE report SET
+            doctor_id = #{doctorId}, reviewer_id = #{reviewerId}, status = #{status}, findings = #{findings},
+            impression = #{impression}, recommendation = #{recommendation}, ai_generated = #{aiGenerated},
+            ai_confidence = #{aiConfidence}, ai_evidence = #{aiEvidence}, ai_template_id = #{aiTemplateId},
+            qc_score = #{qcScore}, qc_level = #{qcLevel}, qc_summary = #{qcSummary}, review_comment = #{reviewComment},
+            submitted_at = #{submittedAt}, reviewed_at = #{reviewedAt}, current_version = #{currentVersion},
+            updated_at = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <select id="listVersions" resultType="com.yueying.report.dto.Version">
+        SELECT v.id, v.report_id, v.version_no, v.findings, v.impression, v.recommendation,
+               v.change_source, v.change_note, v.created_by, u.real_name AS created_by_name, v.created_at
+        FROM report_version v
+        LEFT JOIN sys_user u ON u.id = v.created_by
+        WHERE v.report_id = #{reportId}
+        ORDER BY v.version_no DESC
+    </select>
+
+    <select id="findVersion" resultType="com.yueying.report.dto.Version">
+        SELECT v.id, v.report_id, v.version_no, v.findings, v.impression, v.recommendation,
+               v.change_source, v.change_note, v.created_by, u.real_name AS created_by_name, v.created_at
+        FROM report_version v
+        LEFT JOIN sys_user u ON u.id = v.created_by
+        WHERE v.report_id = #{reportId} AND v.version_no = #{versionNo}
+    </select>
+
+    <insert id="insertVersion" parameterType="com.yueying.report.entity.ReportVersion" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO report_version (report_id, version_no, findings, impression, recommendation, change_source, change_note, created_by)
+        VALUES (#{reportId}, #{versionNo}, #{findings}, #{impression}, #{recommendation}, #{changeSource}, #{changeNote}, #{createdBy})
+    </insert>
+</mapper>

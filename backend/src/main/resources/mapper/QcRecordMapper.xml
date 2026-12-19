@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.yueying.report.mapper.QcRecordMapper">
+    <sql id="cols">id, report_id, score, level, summary, issues_json, engine, model, created_at</sql>
+
+    <insert id="insert" parameterType="com.yueying.report.entity.QcRecord" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO qc_record (report_id, score, level, summary, issues_json, engine, model)
+        VALUES (#{reportId}, #{score}, #{level}, #{summary}, #{issuesJson}, #{engine}, #{model})
+    </insert>
+
+    <select id="findById" resultType="com.yueying.report.entity.QcRecord">
+        SELECT <include refid="cols"/> FROM qc_record WHERE id = #{id}
+    </select>
+
+    <select id="findByReportId" resultType="com.yueying.report.entity.QcRecord">
+        SELECT <include refid="cols"/> FROM qc_record WHERE report_id = #{reportId}
+        ORDER BY created_at DESC, id DESC
+    </select>
+</mapper>
