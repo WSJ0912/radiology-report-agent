@@ -1,0 +1,24 @@
+# 依赖与构建产物
+frontend/node_modules/
+frontend/dist/
+backend/target/
+*.class
+*.log
+
+# IDE 与系统文件
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
+
+# 本地临时文件与敏感配置
+.local/
+.env
+.env.*
+!.env.example
+
+# 课程辅助脚本
+_read_docx.py
+_requirements.txt
+__pycache__/
